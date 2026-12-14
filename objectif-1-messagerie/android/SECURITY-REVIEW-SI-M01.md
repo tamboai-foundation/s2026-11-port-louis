@@ -18,17 +18,17 @@ Legend: **Verified by code** means the code was read against the requirement. **
 
 | ID | Check | Status | Evidence |
 |---|---|---|---|
-| 1.1 | Search results exclude email | Verified by code | Device check of response keys pending |
-| 1.2 | Search hides inactive rows | Verified by code | Device test pending |
+| 1.1 | Search results exclude email | Verified (device) | `keys=[bio, directoryId, name] emailExposed=false` (2026-12-14) |
+| 1.2 | Search hides inactive rows | Verified (device) | `inactive visible=0`; probe row removed |
 | 1.3 | Raw exception text is not sent to Flutter | Fixed in `09b2ec7` | Build verified; error path device test pending |
 | 1.4 | Email stored unencrypted in local database | Open | Decide whether to remove the field, or protect it when TVault is available |
 | 2.1 | Profile updates use the native session account ID | Open | Enforce when the profile channel is built |
 | 2.2 | `directoryId` is never used for authorization | Verified by code | |
 | 2.3 | Seed account IDs cannot be produced by real accounts | Verified by code | Confirm Foundation account ID format |
 | 2.4 | Seed rows are never overwritten | Verified on device | 6 rows after first launch, unchanged after restart |
-| 2.5 | Real directory IDs cannot collide with seeds | Verified by code | Device test pending: IDs of two real users are unique and at least 1000 |
-| 3.1 | `accountId` uniqueness enforced | Verified (schema) | UNIQUE on column and sqlite_autoindex_..._3. Runtime duplicate-insert rejection still to test |
-| 3.2 | `directoryId` uniqueness enforced | Verified (schema) | UNIQUE on column and sqlite_autoindex_..._4. Runtime duplicate-insert rejection still to test |
+| 2.5 | Real directory IDs cannot collide with seeds | Verified (device) | `ids=[1000, 1001] distinct=true minOk=true`; probe rows removed |
+| 3.1 | `accountId` uniqueness enforced | Verified (schema and device) | UNIQUE constraint and index present. Duplicate insert stored nothing: rowsBefore=1, rowsAfter=1, seed row unchanged. Rejection is silent: `save()` result not checked |
+| 3.2 | `directoryId` uniqueness enforced | Verified (schema and device) | UNIQUE constraint and index present. Same result as 3.1 for directoryId. Rejection is silent |
 | 3.3 | Concurrent session syncs cannot create duplicate rows | Open | Lookup and insert are not in one transaction; serialised write planned |
 | 4.1 | Search wildcards (`%`, `_`) in user input | Open | Low risk: no injection path, but results can widen. Escape or document |
 | 4.2 | Blank profile names are ignored | Verified by code | |
@@ -49,3 +49,45 @@ Device testing used an itel A6610L. Emulator runs under software OpenGL and show
 - Date:
 - Result: [ ] Pass  [ ] Pass with conditions  [ ] Fail
 - Conditions:
+
+## Device evidence, 2026-12-14
+
+Device: itel A6610L. Source: files/ngoma-checks.txt, read with run-as after launch.
+Logcat did not show the check output on this device, so the evidence file is the source.
+
+```
+1.1 keys=[bio, directoryId, name] emailExposed=false rows=6
+1.2 inactive visible=0 expected=0
+2.5 ids=[1000, 1001] distinct=true minOk=true
+3.1 threw=false rowsBefore=1 rowsAfter=1
+3.2 threw=false rowsBefore=1 rowsAfter=1
+```
+
+Post-run state: seed rows 1 and 101 to 105 intact (6 rows, isSeed = 1).
+sqlite_sequence for the User table reads 15, confirming probe inserts occurred and were removed (AUTOINCREMENT never reuses IDs).
+
+Limitations:
+- 3.1 and 3.2 show that no duplicate was stored. They do not show that the database raised an error, because the save() result is not captured. A follow-up should log it.
+- 1.3 (error path) is not exercised by these checks.
+- The checks run on every launch of a debuggable build. Remove or gate them before release.
+
+## Device evidence, 2026-12-14
+
+Device: itel A6610L. Source: files/ngoma-checks.txt, read with run-as after launch.
+Logcat did not show the check output on this device, so the evidence file is the source.
+
+```
+1.1 keys=[bio, directoryId, name] emailExposed=false rows=6
+1.2 inactive visible=0 expected=0
+2.5 ids=[1000, 1001] distinct=true minOk=true
+3.1 threw=false rowsBefore=1 rowsAfter=1
+3.2 threw=false rowsBefore=1 rowsAfter=1
+```
+
+Post-run state: seed rows 1 and 101 to 105 intact (6 rows, isSeed = 1).
+sqlite_sequence for the User table reads 15, confirming probe inserts occurred and were removed (AUTOINCREMENT never reuses IDs).
+
+Limitations:
+- 3.1 and 3.2 show that no duplicate was stored. They do not show that the database raised an error, because the save() result is not captured. A follow-up should log it.
+- 1.3 (error path) is not exercised by these checks.
+- The checks run on every launch of a debuggable build. Remove or gate them before release.
