@@ -27,8 +27,8 @@ Legend: **Verified by code** means the code was read against the requirement. **
 | 2.3 | Seed account IDs cannot be produced by real accounts | Verified by code | Confirm Foundation account ID format |
 | 2.4 | Seed rows are never overwritten | Verified on device | 6 rows after first launch, unchanged after restart |
 | 2.5 | Real directory IDs cannot collide with seeds | Verified (device) | `ids=[1000, 1001] distinct=true minOk=true`; probe rows removed |
-| 3.1 | `accountId` uniqueness enforced | Verified (schema and device) | UNIQUE constraint and index present. Duplicate insert stored nothing: rowsBefore=1, rowsAfter=1, seed row unchanged. Rejection is silent: `save()` result not checked |
-| 3.2 | `directoryId` uniqueness enforced | Verified (schema and device) | UNIQUE constraint and index present. Same result as 3.1 for directoryId. Rejection is silent |
+| 3.1 | `accountId` uniqueness enforced | Verified (schema and device) | UNIQUE constraint and index present. Duplicate insert stored nothing: seed row seed:101 unchanged. No exception reached the check (error=null). Mechanism not yet confirmed |
+| 3.2 | `directoryId` uniqueness enforced | Verified (schema and device) | UNIQUE constraint and index present. Duplicate insert stored nothing: seed row 101 unchanged. No exception reached the check (error=null). Mechanism not yet confirmed |
 | 3.3 | Concurrent session syncs cannot create duplicate rows | Open | Lookup and insert are not in one transaction; serialised write planned |
 | 4.1 | Search wildcards (`%`, `_`) in user input | Open | Low risk: no injection path, but results can widen. Escape or document |
 | 4.2 | Blank profile names are ignored | Verified by code | |
@@ -107,3 +107,18 @@ Post-run state: 6 rows, no check: probe rows left behind.
 
 Not tested on device: bad-input rejection (NGOMA_BAD_INPUT). Verified by code reading only,
 because nothing in the app calls the channel yet.
+
+## Duplicate-insert evidence, 2026-12-14
+
+Source: files/ngoma-checks.txt and the copied database, read on the test phone.
+
+```
+3.1 threw=false error=null rowsBefore=1 rowsAfter=1
+3.2 threw=false error=null rowsBefore=1 rowsAfter=1
+```
+
+Database after the run: 6 rows. Seed row seed:101 unchanged (name, bio, updatedAt from the seed time, isSeed = 1). No check: rows or directoryId 990002 left behind.
+
+What this shows: the duplicate was not stored, and the existing row was not changed.
+What it does not show: how TModeler reports the rejection. save() does not throw here, and its return value is not captured.
+Next step (not done): capture the return value of save() on a duplicate, to confirm the mechanism.
