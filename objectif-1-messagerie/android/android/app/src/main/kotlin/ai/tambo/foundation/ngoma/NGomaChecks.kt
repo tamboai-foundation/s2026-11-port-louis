@@ -35,9 +35,30 @@ object NGomaChecks {
         checkSearchShape()    // 1.1
         checkInactiveHidden() // 1.2
         checkRealIds()        // 2.5
+        checkGetUser()
         checkDuplicates()     // 3.1 and 3.2
     }
 
+    context(scope: TmsScope)
+    private fun checkGetUser() {
+        val found = UserDirectory.findActiveByDirectoryId(101L)
+        report("4.1 read101 found=${found != null} keys=${found?.toDirectoryMap()?.keys?.sorted()}")
+        val missing = UserDirectory.findActiveByDirectoryId(999999L)
+        report("4.2 read999999 found=${missing != null} expected=false")
+        val probe = User().apply {
+            accountId_ = "check:inactive-read"
+            directoryId_ = 990003L
+            isSeed_ = false
+            name_ = "ZZInactiveRead"
+            isActive_ = false
+        }
+        try {
+            probe.save()
+            report("4.3 readInactive found=${UserDirectory.findActiveByDirectoryId(990003L) != null} expected=false")
+        } finally {
+            runCatching { probe.delete() }
+        }
+    }
     context(scope: TmsScope)
     private fun checkSearchShape() {
         val rows = UserDirectory.searchUsers("")

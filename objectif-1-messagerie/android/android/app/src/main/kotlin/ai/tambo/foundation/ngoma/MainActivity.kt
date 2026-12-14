@@ -28,7 +28,23 @@ class MainActivity : FlutterFragmentActivity() {
                             }
                         }
                     }
-                    else -> result.notImplemented()
+                    "getUser" -> {
+                    val id = call.argument<Number>("directoryId")?.toLong()
+                    if (id == null || id < 1L) {
+                        result.error("NGOMA_BAD_INPUT", "directoryId must be a positive number", null)
+                    } else {
+                        TGate.data {
+                            try {
+                                val row = UserDirectory.findActiveByDirectoryId(id)
+                                runOnUiThread { result.success(row?.toDirectoryMap()) }
+                            } catch (e: Exception) {
+                                Log.e("NGomaUsers", "getUser failed", e)
+                                runOnUiThread { result.error("NGOMA_READ_FAILED", "Directory read is unavailable", null) }
+                            }
+                        }
+                    }
+                }
+                else -> result.notImplemented()
                 }
             }
     }

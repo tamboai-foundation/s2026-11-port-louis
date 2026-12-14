@@ -137,6 +137,14 @@ object UserDirectory {
             .build().toList()
     }
 
+    /** Active user by directoryId, or null. Missing and inactive users both return null. */
+    context(scope: TmsScope)
+    fun findActiveByDirectoryId(directoryId: Long): User? {
+        val t = User.tms.lambda
+        return User.tms.with(t).lazy()
+            .filter((t.directoryId eq directoryId) and (t.isActive eq true))
+            .build().firstOrNull()
+    }
     /** Largest directoryId among real users, plus one. Seeds are excluded. */
     context(scope: TmsScope)
     private fun nextRealDirectoryId(): Long {
