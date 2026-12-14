@@ -150,3 +150,10 @@ object UserDirectory {
         return maxOf(current + 1, REAL_ID_START)
     }
 }
+
+/** Directory view of a row. Email is excluded by design. Used by the channel and by the checks. */
+fun User.toDirectoryMap(): Map<String, Any?> = mapOf(
+    "directoryId" to directoryId_,
+    "name" to name_,
+    "bio" to bio_,
+)

@@ -2,6 +2,7 @@ package ai.tambo.foundation.ngoma
 
 import ai.tambo.foundation.ngoma.models.User
 import ai.tambo.foundation.ngoma.models.UserDirectory
+import ai.tambo.foundation.ngoma.models.toDirectoryMap
 import ai.tambo.tmodeler.scheduler.TGate
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -32,12 +33,7 @@ class MainActivity : FlutterFragmentActivity() {
             }
     }
 
-    // Email is deliberately excluded from directory results.
-    private fun User.toDirectoryMap(): Map<String, Any?> = mapOf(
-        "directoryId" to directoryId_,
-        "name" to name_,
-        "bio" to bio_,
-    )
+
 
     companion object {
         const val USERS_CHANNEL = "com.ngoma/users"

@@ -16,6 +16,7 @@ import ai.tambo.tmodeler.db.Tdb
 import ai.tambo.tmodeler.modeler.TModeler
 import ai.tambo.tmodeler.scheduler.TGate
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import android.util.Log
 
 /**
@@ -28,6 +29,9 @@ object NGomaTm {
     private const val TAG = "NGomaSeed"
 
     private var started = false
+
+    private fun isDebuggable(app: Application) =
+        (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
     @Synchronized
     fun start(app: Application) {
@@ -65,6 +69,7 @@ object NGomaTm {
             try {
                 val inserted = UserDirectory.seedDemoUsers()
                 Log.i(TAG, "seed: inserted=$inserted total=${User.tms.size}")
+                if (isDebuggable(app)) { NGomaChecks.init(app); NGomaChecks.run() }
             } catch (e: Exception) {
                 Log.e(TAG, "seed failed", e)
             }
