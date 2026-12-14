@@ -113,7 +113,7 @@ object NGomaChecks {
         }
         val accOutcome = runCatching { dupAccount.save() }
         val accAfter = User.tms.with(t).lazy().filter(t.accountId eq "seed:101").build().size
-        report("3.1 threw=${accOutcome.isFailure} rowsBefore=$accBefore rowsAfter=$accAfter")
+        report("3.1 threw=${accOutcome.isFailure} error=${accOutcome.exceptionOrNull()?.javaClass?.simpleName} rowsBefore=$accBefore rowsAfter=$accAfter")
         runCatching { dupAccount.delete() }
 
         val dirBefore = User.tms.with(t).lazy().filter(t.directoryId eq 101L).build().size
@@ -124,7 +124,7 @@ object NGomaChecks {
         }
         val dirOutcome = runCatching { dupDirectory.save() }
         val dirAfter = User.tms.with(t).lazy().filter(t.directoryId eq 101L).build().size
-        report("3.2 threw=${dirOutcome.isFailure} rowsBefore=$dirBefore rowsAfter=$dirAfter")
+        report("3.2 threw=${dirOutcome.isFailure} error=${dirOutcome.exceptionOrNull()?.javaClass?.simpleName} rowsBefore=$dirBefore rowsAfter=$dirAfter")
         runCatching { dupDirectory.delete() }
     }
 }
