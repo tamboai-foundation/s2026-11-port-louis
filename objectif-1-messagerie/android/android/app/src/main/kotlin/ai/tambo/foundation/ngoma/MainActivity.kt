@@ -5,6 +5,7 @@ import ai.tambo.foundation.ngoma.models.UserDirectory
 import ai.tambo.tmodeler.scheduler.TGate
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import android.util.Log
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterFragmentActivity() {
@@ -22,7 +23,7 @@ class MainActivity : FlutterFragmentActivity() {
                                 val rows = UserDirectory.searchUsers(query).map { it.toDirectoryMap() }
                                 runOnUiThread { result.success(rows) }
                             } catch (e: Exception) {
-                                runOnUiThread { result.error("NGOMA_SEARCH_FAILED", e.message, null) }
+                                Log.e("NGomaUsers", "searchUsers failed", e); runOnUiThread { result.error("NGOMA_SEARCH_FAILED", "Directory search is unavailable", null) }
                             }
                         }
                     }
