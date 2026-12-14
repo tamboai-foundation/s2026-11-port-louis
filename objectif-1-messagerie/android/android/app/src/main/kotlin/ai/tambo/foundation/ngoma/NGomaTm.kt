@@ -69,7 +69,6 @@ object NGomaTm {
             try {
                 val inserted = UserDirectory.seedDemoUsers()
                 Log.i(TAG, "seed: inserted=$inserted total=${User.tms.size}")
-                if (isDebuggable(app)) { NGomaChecks.init(app); NGomaChecks.run() }
             } catch (e: Exception) {
                 Log.e(TAG, "seed failed", e)
             }
