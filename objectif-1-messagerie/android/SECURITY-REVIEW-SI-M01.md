@@ -91,3 +91,19 @@ Limitations:
 - 3.1 and 3.2 show that no duplicate was stored. They do not show that the database raised an error, because the save() result is not captured. A follow-up should log it.
 - 1.3 (error path) is not exercised by these checks.
 - The checks run on every launch of a debuggable build. Remove or gate them before release.
+
+## Read operation evidence, 2026-12-14
+
+Operation: read one active directory user by ID (getUser on com.ngoma/users).
+Source: files/ngoma-checks.txt, read with run-as after launch. Device: itel A6610L.
+
+```
+4.1 read101 found=true keys=[bio, directoryId, name]
+4.2 read999999 found=false expected=false
+4.3 readInactive found=false expected=false
+```
+
+Post-run state: 6 rows, no check: probe rows left behind.
+
+Not tested on device: bad-input rejection (NGOMA_BAD_INPUT). Verified by code reading only,
+because nothing in the app calls the channel yet.
