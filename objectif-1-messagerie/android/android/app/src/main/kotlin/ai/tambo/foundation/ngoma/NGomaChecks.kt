@@ -78,7 +78,8 @@ object NGomaChecks {
             isActive_ = false
         }
         try {
-            probe.save()
+            val probeReturn = probe.save()
+            report("1.2 validInsertReturn=$probeReturn")
             val visible = UserDirectory.searchUsers(marker).size
             report("1.2 inactive visible=$visible expected=0")
         } catch (e: Exception) {
@@ -113,7 +114,7 @@ object NGomaChecks {
         }
         val accOutcome = runCatching { dupAccount.save() }
         val accAfter = User.tms.with(t).lazy().filter(t.accountId eq "seed:101").build().size
-        report("3.1 threw=${accOutcome.isFailure} error=${accOutcome.exceptionOrNull()?.javaClass?.simpleName} rowsBefore=$accBefore rowsAfter=$accAfter")
+        report("3.1 threw=${accOutcome.isFailure} saveReturn=${accOutcome.getOrNull()} error=${accOutcome.exceptionOrNull()?.javaClass?.simpleName} rowsBefore=$accBefore rowsAfter=$accAfter")
         runCatching { dupAccount.delete() }
 
         val dirBefore = User.tms.with(t).lazy().filter(t.directoryId eq 101L).build().size
@@ -124,7 +125,7 @@ object NGomaChecks {
         }
         val dirOutcome = runCatching { dupDirectory.save() }
         val dirAfter = User.tms.with(t).lazy().filter(t.directoryId eq 101L).build().size
-        report("3.2 threw=${dirOutcome.isFailure} error=${dirOutcome.exceptionOrNull()?.javaClass?.simpleName} rowsBefore=$dirBefore rowsAfter=$dirAfter")
+        report("3.2 threw=${dirOutcome.isFailure} saveReturn=${dirOutcome.getOrNull()} error=${dirOutcome.exceptionOrNull()?.javaClass?.simpleName} rowsBefore=$dirBefore rowsAfter=$dirAfter")
         runCatching { dupDirectory.delete() }
     }
 }
