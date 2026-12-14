@@ -103,9 +103,8 @@ class PluginMessagingInputService implements MessagingInputService {
 
   @override
   Future<List<MessagingLocalInput>> pickDocuments() async {
-    final result = await FilePicker.pickFiles(allowMultiple: true);
-    if (result == null) return const [];
-    return result.files
+    final files = await FilePicker.pickFiles();
+    return files
         .where((file) => file.path != null)
         .map(
           (file) => MessagingLocalInput(
@@ -113,7 +112,7 @@ class PluginMessagingInputService implements MessagingInputService {
             type: 'document',
             label: file.name,
             mimeType: _mimeTypeFor(file.name),
-            sizeBytes: file.size,
+            sizeBytes: file.lengthSync() ?? 0,
           ),
         )
         .toList();
