@@ -27,8 +27,8 @@ Legend: **Verified by code** means the code was read against the requirement. **
 | 2.3 | Seed account IDs cannot be produced by real accounts | Verified by code | Confirm Foundation account ID format |
 | 2.4 | Seed rows are never overwritten | Verified on device | 6 rows after first launch, unchanged after restart |
 | 2.5 | Real directory IDs cannot collide with seeds | Verified (device) | `ids=[1000, 1001] distinct=true minOk=true`; probe rows removed |
-| 3.1 | `accountId` uniqueness enforced | Verified (schema and device) | UNIQUE constraint and index present. Duplicate insert stored nothing: seed row seed:101 unchanged. No exception reached the check (error=null). Mechanism not yet confirmed |
-| 3.2 | `directoryId` uniqueness enforced | Verified (schema and device) | UNIQUE constraint and index present. Duplicate insert stored nothing: seed row 101 unchanged. No exception reached the check (error=null). Mechanism not yet confirmed |
+| 3.1 | `accountId` uniqueness enforced | Verified (schema and device) | UNIQUE constraint and index present. Duplicate insert returns 0, raises no exception, and stores nothing. Existing row unchanged. Meaning of return value per observation only (see evidence section) |
+| 3.2 | `directoryId` uniqueness enforced | Verified (schema and device) | UNIQUE constraint and index present. Duplicate insert returns 0, raises no exception, and stores nothing. Existing row unchanged. Meaning of return value per observation only (see evidence section) |
 | 3.3 | Concurrent session syncs cannot create duplicate rows | Open | Lookup and insert are not in one transaction; serialised write planned |
 | 4.1 | Search wildcards (`%`, `_`) in user input | Open | Low risk: no injection path, but results can widen. Escape or document |
 | 4.2 | Blank profile names are ignored | Verified by code | |
@@ -122,3 +122,20 @@ Database after the run: 6 rows. Seed row seed:101 unchanged (name, bio, updatedA
 What this shows: the duplicate was not stored, and the existing row was not changed.
 What it does not show: how TModeler reports the rejection. save() does not throw here, and its return value is not captured.
 Next step (not done): capture the return value of save() on a duplicate, to confirm the mechanism.
+
+## Return value of save(), observed 2026-12-14
+
+Source: files/ngoma-checks.txt on the test phone (itel A6610L).
+
+```
+1.2 validInsertReturn=1
+3.1 threw=false saveReturn=0 error=null rowsBefore=1 rowsAfter=1
+3.2 threw=false saveReturn=0 error=null rowsBefore=1 rowsAfter=1
+```
+
+Observation: a valid insert returns 1. A duplicate insert returns 0, raises no exception, and stores nothing.
+The existing seed row is unchanged.
+
+Limits: this meaning is inferred from observation. The TModeler documentation reviewed does not define the return value.
+The app receives no error on a duplicate, so the app cannot tell the user that the insert was refused.
+Confirmation from the TModeler maintainers (contact on tamboai.co) is still needed.
