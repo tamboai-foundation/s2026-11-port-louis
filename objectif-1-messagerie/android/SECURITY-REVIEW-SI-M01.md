@@ -27,8 +27,8 @@ Legend: **Verified by code** means the code was read against the requirement. **
 | 2.3 | Seed account IDs cannot be produced by real accounts | Verified by code | Confirm Foundation account ID format |
 | 2.4 | Seed rows are never overwritten | Verified on device | 6 rows after first launch, unchanged after restart |
 | 2.5 | Real directory IDs cannot collide with seeds | Verified by code | Device test pending: IDs of two real users are unique and at least 1000 |
-| 3.1 | `accountId` uniqueness enforced | Open | Duplicate-insert test required |
-| 3.2 | `directoryId` uniqueness enforced | Open | Duplicate-insert test required |
+| 3.1 | `accountId` uniqueness enforced | Verified (schema) | UNIQUE on column and sqlite_autoindex_..._3. Runtime duplicate-insert rejection still to test |
+| 3.2 | `directoryId` uniqueness enforced | Verified (schema) | UNIQUE on column and sqlite_autoindex_..._4. Runtime duplicate-insert rejection still to test |
 | 3.3 | Concurrent session syncs cannot create duplicate rows | Open | Lookup and insert are not in one transaction; serialised write planned |
 | 4.1 | Search wildcards (`%`, `_`) in user input | Open | Low risk: no injection path, but results can widen. Escape or document |
 | 4.2 | Blank profile names are ignored | Verified by code | |
