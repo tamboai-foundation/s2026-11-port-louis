@@ -1,5 +1,14 @@
 package ai.tambo.foundation.ngoma
 
+import ai.tambo.foundation.ngoma.models.Comment
+import ai.tambo.foundation.ngoma.models.CommentLike
+import ai.tambo.foundation.ngoma.models.Conversation
+import ai.tambo.foundation.ngoma.models.ConversationParticipant
+import ai.tambo.foundation.ngoma.models.Media
+import ai.tambo.foundation.ngoma.models.Message
+import ai.tambo.foundation.ngoma.models.Post
+import ai.tambo.foundation.ngoma.models.PostLike
+import ai.tambo.foundation.ngoma.models.User
 import ai.tambo.foundation.ngoma.models.Note
 import ai.tambo.tmodeler.db.Tcontext
 import ai.tambo.tmodeler.db.Tdb
@@ -12,7 +21,7 @@ import android.app.Application
  */
 object NGomaTm {
     /** Increment to restart every device from an empty database. */
-    const val DB_VERSION = 1
+    const val DB_VERSION = 2
 
     private var started = false
 
@@ -34,5 +43,16 @@ object NGomaTm {
             )
 
         Note.tms.commit()
+
+        // SI-M01 models.
+        Comment.tms.commit()
+        CommentLike.tms.commit()
+        Conversation.tms.commit()
+        ConversationParticipant.tms.commit()
+        Media.tms.commit()
+        Message.tms.commit()
+        Post.tms.commit()
+        PostLike.tms.commit()
+        User.tms.commit()
     }
 }
