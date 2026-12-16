@@ -10,6 +10,7 @@ import ai.tambo.tmodeler.scheduler.TmsScope
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import ai.tambo.foundation.ngoma.PasswordHasher
 
 /** Real users receive directoryId values from this number upward. Seeds use 1 and 101-105. */
 private const val REAL_ID_START = 1000L
@@ -23,6 +24,43 @@ private const val REAL_ID_START = 1000L
 object UserDirectory {
 
     private fun now() = Clock.System.now().toLocalDateTime(TimeZone.UTC)
+
+    /** Fixed salt used when no account matches, so a failed login costs the same time. */
+    private val DUMMY_SALT = PasswordHasher.newSalt()
+
+    /** The active account with this email and password, or null. Same work either way. */
+    context(scope: TmsScope)
+    fun verifyLogin(identifier: String, password: String): User? {
+        val user = findByAccountId(identifier.trim().lowercase())
+        if (user == null || !user.isActive_ || user.passwordSalt_.isEmpty()) {
+            PasswordHasher.hash(password, DUMMY_SALT)
+            return null
+        }
+        return if (PasswordHasher.matches(password, user.passwordSalt_, user.passwordHash_)) user else null
+    }
+
+    /** Creates an active account keyed by its lowercase email. Returns null if the email is taken. */
+    context(scope: TmsScope)
+    fun createAccount(email: String, fullName: String, password: String): User? {
+        val accountId = email.trim().lowercase()
+        if (findByAccountId(accountId) != null) return null
+        val salt = PasswordHasher.newSalt()
+        val row = User().apply {
+            accountId_ = accountId
+            directoryId_ = nextRealDirectoryId()
+            isSeed_ = false
+            name_ = fullName.trim()
+            email_ = accountId
+            bio_ = ""
+            isActive_ = true
+            passwordSalt_ = salt
+            passwordHash_ = PasswordHasher.hash(password, salt)
+            createdAt_ = now()
+            updatedAt_ = now()
+        }
+        row.save()
+        return row
+    }
 
     /** Finds the directory row for a Foundation account, or null. */
     context(scope: TmsScope)
