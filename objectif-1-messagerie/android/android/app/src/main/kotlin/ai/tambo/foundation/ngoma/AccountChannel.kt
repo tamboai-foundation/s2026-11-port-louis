@@ -95,7 +95,9 @@ class AccountChannel(private val activity: Activity) {
                 sessionFor(null)
             }
 
-            "requestOtp", "socialLogin", "getProfessionalSpaces", "activateService",
+            "requestOtp" -> result.success(null)
+
+            "socialLogin", "getProfessionalSpaces", "activateService",
             "setServiceRole", "deactivateService", "updateServiceData", "submitKyc" ->
                 result.error(CODE_NOT_IMPLEMENTED, "Fonctionnalité non disponible dans cette version.", null)
 
