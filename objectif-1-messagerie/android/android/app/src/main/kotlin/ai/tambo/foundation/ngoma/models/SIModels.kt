@@ -20,6 +20,8 @@ class User : TModel<User>() {
     var name = TextField().default("")
     var bio = TextField().default("")
     var email = TextField().default("")
+    var passwordHash = TextField().default("")
+    var passwordSalt = TextField().default("")
     var photo = FileField()
     var isActive = BoolField().default(true)
     var createdAt = TimeField()
@@ -31,6 +33,8 @@ class User : TModel<User>() {
     @TMignore var name_ by name
     @TMignore var bio_ by bio
     @TMignore var email_ by email
+    @TMignore var passwordHash_ by passwordHash
+    @TMignore var passwordSalt_ by passwordSalt
     @TMignore var photo_ by photo
     @TMignore var isActive_ by isActive
     @TMignore var createdAt_ by createdAt
