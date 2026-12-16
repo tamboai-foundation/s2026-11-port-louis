@@ -9,6 +9,7 @@ import ai.tambo.foundation.ngoma.models.Message
 import ai.tambo.foundation.ngoma.models.Post
 import ai.tambo.foundation.ngoma.models.PostLike
 import ai.tambo.foundation.ngoma.models.User
+import ai.tambo.foundation.ngoma.models.MessageReaction
 import ai.tambo.foundation.ngoma.models.Note
 import ai.tambo.tmodeler.db.Tcontext
 import ai.tambo.tmodeler.db.Tdb
@@ -21,7 +22,7 @@ import android.app.Application
  */
 object NGomaTm {
     /** Increment to restart every device from an empty database. */
-    const val DB_VERSION = 2
+    const val DB_VERSION = 3
 
     private var started = false
 
@@ -47,6 +48,7 @@ object NGomaTm {
         // SI-M01 models.
         Comment.tms.commit()
         CommentLike.tms.commit()
+        MessageReaction.tms.commit()
         Conversation.tms.commit()
         ConversationParticipant.tms.commit()
         Media.tms.commit()

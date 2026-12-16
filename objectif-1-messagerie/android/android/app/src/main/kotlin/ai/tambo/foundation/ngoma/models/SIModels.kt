@@ -81,10 +81,11 @@ class ConversationParticipant : TModel<ConversationParticipant>() {
     }
 }
 
-// 4. Messages belong to a conversation and have a sender.
+// 4. Messages belong to a conversation and have an author.
 class Message : TModel<Message>() {
     var conversation = ModelField(Conversation::class)
-    var sender = ModelField(User::class)
+    var author = ModelField(User::class)
+    var replyTo = ModelField(Message::class).nullable()
     var content = TextField().default("")
     var media = ListField(Media::class)
     var createdAt = TimeField()
@@ -92,7 +93,8 @@ class Message : TModel<Message>() {
     var isDeleted = BoolField().default(false)
 
     @TMignore var conversation_ by conversation
-    @TMignore var sender_ by sender
+    @TMignore var author_ by author
+    @TMignore var replyTo_ by replyTo
     @TMignore var content_ by content
     @TMignore var media_ by media
     @TMignore var createdAt_ by createdAt
@@ -199,3 +201,16 @@ class Media : TModel<Media>() {
     }
 }
 
+class MessageReaction : TModel<MessageReaction>() {
+    var message = ModelField(Message::class)
+    var user = ModelField(User::class)
+    var emoji = TextField().default("")
+
+    @TMignore var message_ by message
+    @TMignore var user_ by user
+    @TMignore var emoji_ by emoji
+
+    companion object {
+        val tms by lazy { Tms(MessageReaction::class) }
+    }
+}
