@@ -22,44 +22,7 @@ private const val REAL_ID_START = 1000L
  */
 object UserDirectory {
 
-    private data class Seed(val directoryId: Long, val name: String, val bio: String)
-
-    private val DEMO_SEEDS = listOf(
-        Seed(1L, "Moi", ""),
-        Seed(101L, "Aïcha Nguema", "Développeuse mobile, Douala."),
-        Seed(102L, "Moussa Diallo", "Cybersécurité, Yaoundé."),
-        Seed(103L, "Grace Mballa", "Design et vidéo, Douala."),
-        Seed(104L, "Kofi Mensah", "Étudiant en informatique, Accra."),
-        Seed(105L, "Fatou Diop", "Passionnée de musique et de code."),
-    )
-
     private fun now() = Clock.System.now().toLocalDateTime(TimeZone.UTC)
-
-    /** Inserts demo rows that are missing. Existing rows are never overwritten. Returns rows inserted. */
-    context(scope: TmsScope)
-    fun seedDemoUsers(): Int {
-        val t = User.tms.lambda
-        var inserted = 0
-        for (seed in DEMO_SEEDS) {
-            val exists = User.tms.with(t).lazy()
-                .filter(t.directoryId eq seed.directoryId)
-                .build().isNotEmpty()
-            if (!exists) {
-                User().apply {
-                    accountId_ = "seed:${seed.directoryId}"
-                    directoryId_ = seed.directoryId
-                    isSeed_ = true
-                    name_ = seed.name
-                    bio_ = seed.bio
-                    isActive_ = true
-                    createdAt_ = now()
-                    updatedAt_ = now()
-                }.save()
-                inserted++
-            }
-        }
-        return inserted
-    }
 
     /** Finds the directory row for a Foundation account, or null. */
     context(scope: TmsScope)
