@@ -205,6 +205,7 @@ class UserProfile {
     String? lastName,
     String? email,
     String? phone,
+      String? bio,
     String? city,
     String? address,
     String? dob,
