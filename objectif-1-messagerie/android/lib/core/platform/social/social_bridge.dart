@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ngoma/core/providers/user_provider.dart';
 
@@ -41,9 +41,76 @@ abstract class VideoBridge implements Listenable {
 
 // Point de bascule mock -> TModeler : remplacer ces deux providers par des implémentations TModeler.
 final usersBridgeProvider = Provider<UsersBridge>(
-  (ref) => UsersBridgeMock(meName: () => ref.read(userProvider).fullName),
+  (ref) => UsersBridgeAccount(ref),
 );
 
 final videoBridgeProvider = Provider<VideoBridge>(
   (ref) => VideoBridgeMock(),
 );
+
+/// Users bridge backed by the signed-in account. "Me" and profile edits come from
+/// userProvider, which is restored from the account authority (TModeler).
+/// The other users are still demo entries until they are read from the directory.
+class UsersBridgeAccount extends ChangeNotifier implements UsersBridge {
+  UsersBridgeAccount(this._ref) {
+    _ref.listen(userProvider, (_, __) => notifyListeners());
+  }
+
+  final Ref _ref;
+  final UsersBridgeMock _others = UsersBridgeMock(meName: () => '');
+
+  @override
+  SocialUser get me {
+    final profile = _ref.read(userProvider);
+    return SocialUser(
+      id: int.tryParse(profile.id) ?? 0,
+      name: profile.fullName,
+      bio: profile.bio,
+      joinedAt: profile.lastLoginAt ?? DateTime.now(),
+    );
+  }
+
+  @override
+  List<SocialUser> users([String query = '']) {
+    final q = query.trim().toLowerCase();
+    return [me, ..._others.users().where((u) => u.id != mockMeId)]
+        .where(
+          (u) =>
+              q.isEmpty ||
+              u.name.toLowerCase().contains(q) ||
+              u.bio.toLowerCase().contains(q),
+        )
+        .toList();
+  }
+
+  @override
+  SocialUser? user(int id) {
+    if (id == me.id) return me;
+    return _others.user(id);
+  }
+
+  @override
+  void updateMyProfile({String? name, String? bio}) {
+    final current = _ref.read(userProvider);
+    final trimmed = name?.trim();
+    final parts = (trimmed == null || trimmed.isEmpty)
+        ? [current.firstName, current.lastName]
+        : trimmed.split(' ');
+    final updated = current.copyWith(
+      firstName: parts.first,
+      lastName: parts.skip(1).join(' '),
+      bio: bio?.trim() ?? current.bio,
+    );
+    _ref.read(userProvider.notifier).updateProfile(updated);
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    // Account deletion is not part of the account lot; kept as a no-op.
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
+}
