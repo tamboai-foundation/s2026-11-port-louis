@@ -115,6 +115,7 @@ class UserProfile {
   final String lastName;
   final String email;
   final String phone;
+  final String bio;
   final String city;
   final String address;
   final String dob;
@@ -150,6 +151,7 @@ class UserProfile {
     required this.lastName,
     required this.email,
     required this.phone,
+    this.bio = '',
     required this.city,
     required this.address,
     required this.dob,
@@ -231,6 +233,7 @@ class UserProfile {
       lastName: lastName ?? this.lastName,
       email: email ?? this.email,
       phone: phone ?? this.phone,
+      bio: bio ?? this.bio,
       city: city ?? this.city,
       address: address ?? this.address,
       dob: dob ?? this.dob,
@@ -305,6 +308,7 @@ class UserProfile {
       lastName: json['lastName'] as String? ?? '',
       email: json['email'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
+      bio: json['bio'] as String? ?? '',
       city: json['city'] as String? ?? '',
       address: json['address'] as String? ?? '',
       dob: json['dob'] as String? ?? '',
