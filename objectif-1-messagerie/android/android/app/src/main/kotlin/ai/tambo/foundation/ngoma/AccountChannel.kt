@@ -150,6 +150,7 @@ class AccountChannel(private val activity: Activity) {
             "firstName" to parts.first(),
             "lastName" to parts.getOrElse(1) { "" },
             "email" to user.email_,
+            "bio" to user.bio_,
             "phone" to "",
             "kycStatus" to "unverified",
             "preferredLanguage" to "fr",
