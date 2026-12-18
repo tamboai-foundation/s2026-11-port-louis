@@ -13,7 +13,10 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        AccountChannel(this).attach(flutterEngine.dartExecutor.binaryMessenger)
+        val accounts = AccountChannel(this)
+        accounts.attach(flutterEngine.dartExecutor.binaryMessenger)
+        MessagingChannel(this).also { it.currentAccountId = { accounts.currentAccountId } }
+            .attach(flutterEngine.dartExecutor.binaryMessenger)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, USERS_CHANNEL)
             .setMethodCallHandler { call, result ->

@@ -21,7 +21,7 @@ class AccountError(val code: String, message: String) : Exception(message)
 class AccountChannel(private val activity: Activity) {
 
     /** Account signed in during this process. Null when signed out. */
-    private var currentAccountId: String? = null
+    var currentAccountId: String? = null
 
     private val prefs by lazy { activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
 
