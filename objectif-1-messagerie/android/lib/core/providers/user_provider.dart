@@ -553,6 +553,7 @@ class UserNotifier extends Notifier<UserProfile> {
       'lastName': newProfile.lastName,
       'email': newProfile.email,
       'phone': newProfile.phone,
+        'bio': newProfile.bio,
       'city': newProfile.city,
       'address': newProfile.address,
       'dob': newProfile.dob,
