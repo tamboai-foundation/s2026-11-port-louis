@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ngoma/core/providers/user_provider.dart';
 
@@ -48,16 +49,22 @@ final videoBridgeProvider = Provider<VideoBridge>(
   (ref) => VideoBridgeMock(),
 );
 
-/// Users bridge backed by the signed-in account. "Me" and profile edits come from
-/// userProvider, which is restored from the account authority (TModeler).
-/// The other users are still demo entries until they are read from the directory.
+/// Users bridge backed by the signed-in account and the directory (TModeler).
+/// "Me" comes from userProvider. Other users are read from the directory through the
+/// native channel com.ngoma/users (searchUsers), so every account sees every other account.
 class UsersBridgeAccount extends ChangeNotifier implements UsersBridge {
   UsersBridgeAccount(this._ref) {
-    _ref.listen(userProvider, (_, __) => notifyListeners());
+    _ref.listen(userProvider, (_, __) => _reload());
+    _reload();
   }
 
+  static const _channel = MethodChannel('com.ngoma/users');
+
   final Ref _ref;
-  final UsersBridgeMock _others = UsersBridgeMock(meName: () => '');
+  List<SocialUser> _directory = const [];
+  String _query = '';
+  int _seq = 0;
+  bool _disposed = false;
 
   @override
   SocialUser get me {
@@ -72,8 +79,12 @@ class UsersBridgeAccount extends ChangeNotifier implements UsersBridge {
 
   @override
   List<SocialUser> users([String query = '']) {
+    if (query != _query) {
+      _query = query;
+      _reload();
+    }
     final q = query.trim().toLowerCase();
-    return [me, ..._others.users().where((u) => u.id != mockMeId)]
+    return [me, ..._directory.where((u) => u.id != me.id)]
         .where(
           (u) =>
               q.isEmpty ||
@@ -86,7 +97,10 @@ class UsersBridgeAccount extends ChangeNotifier implements UsersBridge {
   @override
   SocialUser? user(int id) {
     if (id == me.id) return me;
-    return _others.user(id);
+    for (final u in _directory) {
+      if (u.id == id) return u;
+    }
+    return null;
   }
 
   @override
@@ -106,11 +120,44 @@ class UsersBridgeAccount extends ChangeNotifier implements UsersBridge {
 
   @override
   Future<void> deleteAccount() async {
-    // Account deletion is not part of the account lot; kept as a no-op.
+    // Not implemented yet: account deactivation is a separate change.
+  }
+
+  Future<void> _reload() async {
+    final seq = ++_seq;
+    final loaded = <SocialUser>[];
+    try {
+      final rows = await _channel.invokeListMethod<Map<Object?, Object?>>(
+        'searchUsers',
+        {'query': _query},
+      );
+      for (final row in rows ?? const <Map<Object?, Object?>>[]) {
+        final user = _toSocialUser(row);
+        if (user != null) loaded.add(user);
+      }
+    } on PlatformException {
+      // Keep the list empty rather than showing stale data.
+    }
+    if (_disposed || seq != _seq) return;
+    _directory = loaded;
+    notifyListeners();
+  }
+
+  static SocialUser? _toSocialUser(Map<Object?, Object?> row) {
+    final id = row['directoryId'];
+    final name = row['name'];
+    if (id is! int || name is! String) return null;
+    return SocialUser(
+      id: id,
+      name: name,
+      bio: row['bio'] as String? ?? '',
+      joinedAt: DateTime.now(),
+    );
   }
 
   @override
   void dispose() {
+    _disposed = true;
     super.dispose();
   }
 }
