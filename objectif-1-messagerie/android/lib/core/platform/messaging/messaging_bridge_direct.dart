@@ -22,4 +22,34 @@ class MessagingBridgeDirect extends MessagingBridgeMock {
     }
     return UnifiedConversationDto.fromMap(raw);
   }
+
+  @override
+  Future<List<UnifiedMessageDto>> loadMessages(int conversationId) async {
+    final rows = await _channel.invokeListMethod<Map<Object?, Object?>>(
+      'loadMessages',
+      {'conversationId': conversationId},
+    );
+    return [
+      for (final row in rows ?? const <Map<Object?, Object?>>[])
+        UnifiedMessageDto.fromMap(Map<String, dynamic>.from(row)),
+    ];
+  }
+
+  @override
+  Future<UnifiedMessageDto> sendMessage({
+    required int conversationId,
+    required String text,
+    int? clientMessageId,
+    int? replyToId,
+    List<int> attachmentIds = const [],
+  }) async {
+    final raw = await _channel.invokeMapMethod<String, dynamic>(
+      'sendMessage',
+      {'conversationId': conversationId, 'text': text},
+    );
+    if (raw == null) {
+      throw PlatformException(code: 'MESSAGING_UNREACHABLE');
+    }
+    return UnifiedMessageDto.fromMap(raw);
+  }
 }
