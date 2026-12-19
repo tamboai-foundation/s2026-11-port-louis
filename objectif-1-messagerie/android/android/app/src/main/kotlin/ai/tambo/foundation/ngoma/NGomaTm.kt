@@ -22,7 +22,7 @@ import android.app.Application
  */
 object NGomaTm {
     /** Increment to restart every device from an empty database. */
-    const val DB_VERSION = 5
+    const val DB_VERSION = 6
 
     private var started = false
 
