@@ -141,7 +141,7 @@ class PostsChannel(private val activity: Activity) {
         val comment = Comment().apply {
             post_ = post
             author_ = me
-            parent_ = parent
+            parent?.let { parent_ = it }
             content_ = text
             createdAt_ = now
             updatedAt_ = now
