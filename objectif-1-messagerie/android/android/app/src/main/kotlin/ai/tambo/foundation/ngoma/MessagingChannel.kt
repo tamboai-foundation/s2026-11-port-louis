@@ -281,7 +281,7 @@ class MessagingChannel(private val activity: Activity) {
         "quickReplyParams" to emptyMap<String, String>(),
         "maxTextLength" to null,
         "inputMethods" to emptyList<String>(),
-        "callMethods" to emptyList<String>(),
+        "callMethods" to listOf("audio", "video"),
     )
 
     private fun nowLocal(): LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.UTC)
