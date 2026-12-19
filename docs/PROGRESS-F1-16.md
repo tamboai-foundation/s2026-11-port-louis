@@ -51,6 +51,7 @@ Responsable : Jude Ojobor, Team Lead. Date : 19/12/2026.
 - Discussion directe : messages texte entre deux comptes. PR #15, #16.
 - Suppression pour soi, suppression pour tous (auteur uniquement, dans les 24 heures) et modification (auteur uniquement, dans les 15 minutes). PR #17.
 - Publications : publier, commenter, répondre, aimer et supprimer, avec modification et suppression réservées à l'auteur. PR #19.
+- Suppression du compte (désactivation) : le compte ne peut plus se connecter, l'email ne peut pas être réutilisé, les messages restent visibles pour l'autre personne. PR #21.
 - Photos prises à la caméra, images de la galerie et messages vocaux envoyables et lisibles.
 
 ## Non vérifié entre deux appareils
