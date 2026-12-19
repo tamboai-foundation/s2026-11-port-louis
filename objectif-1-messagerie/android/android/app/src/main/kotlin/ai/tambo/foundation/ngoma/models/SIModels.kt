@@ -101,6 +101,8 @@ class Message : TModel<Message>() {
     @TMignore var author_ by author
     @TMignore var replyTo_ by replyTo
     @TMignore var hiddenFor_ by hiddenFor
+    var reactions = TextField().default("")
+    @TMignore var reactions_ by reactions
     @TMignore var content_ by content
     @TMignore var media_ by media
     @TMignore var createdAt_ by createdAt

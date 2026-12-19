@@ -124,6 +124,21 @@ class MessagingChannel(private val activity: Activity) {
                 }
             }
 
+            "reactToMessage" -> TGate.data {
+                respond(result, call.method) {
+                    val me = signedInUser()
+                    val conversation = findDirectById(call.argument<Number>("conversationId")?.toLong(), me)
+                    val message = findMessage(conversation, call.argument<Number>("messageId")?.toLong())
+                    val key = call.argument<String>("key")?.trim()?.takeIf { it.isNotEmpty() }
+                    val mine = me.directoryId_.toString()
+                    val entries = reactionEntries(message).filterNot { it.second == mine }.toMutableList()
+                    if (key != null) entries.add(key to mine)
+                    message.reactions_ = entries.joinToString(",") { "${it.first}|${it.second}" }
+                    message.save()
+                    messageMap(message, conversation, me)
+                }
+            }
+
             else -> result.notImplemented()
         }
     }
@@ -229,6 +244,11 @@ class MessagingChannel(private val activity: Activity) {
             .map { messageMap(it, conversation, me) }
     }
 
+    private fun reactionEntries(message: Message): List<Pair<String, String>> =
+        message.reactions_.split(",").mapNotNull { raw ->
+            val cut = raw.lastIndexOf('|')
+            if (cut <= 0) null else raw.substring(0, cut) to raw.substring(cut + 1)
+        }.filter { it.second.isNotEmpty() }
     private fun messageMap(message: Message, conversation: Conversation, me: User): Map<String, Any?> {
         val author = message.author_
         return mapOf(
@@ -247,7 +267,9 @@ class MessagingChannel(private val activity: Activity) {
             "media" to null,
             "replyToId" to null,
             "replyTo" to null,
-            "reactions" to emptyList<Map<String, Any?>>(),
+            "reactions" to reactionEntries(message).groupBy { it.first }.map { (key, users) ->
+                mapOf("key" to key, "count" to users.size, "isMine" to users.any { it.second == me.directoryId_.toString() })
+            },
         )
     }
 

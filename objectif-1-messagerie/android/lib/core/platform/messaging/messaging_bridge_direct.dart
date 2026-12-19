@@ -7,7 +7,12 @@ import 'messaging_models.dart';
 /// Conversations the native side does not know (the demo threads) fall back to the mock,
 /// so the demo keeps working. Attachments always go through the mock for now.
 class MessagingBridgeDirect extends MessagingBridgeMock {
-  MessagingBridgeDirect() : super(simulatePeers: true);
+  MessagingBridgeDirect() : super(simulatePeers: false);
+
+  /// Presence is not implemented yet: never report a direct peer as online.
+  @override
+  Future<MessagingPeerStatusDto> loadPeerStatus(int conversationId) async =>
+      MessagingPeerStatusDto.unknown;
 
   static const _channel = MethodChannel('com.ngoma/messaging');
   static const _unknown = 'MESSAGING_UNREACHABLE';
@@ -98,6 +103,28 @@ class MessagingBridgeDirect extends MessagingBridgeMock {
     }
   }
 
+  @override
+  Future<UnifiedMessageDto> reactToMessage({
+    required int conversationId,
+    required int messageId,
+    String? key,
+  }) async {
+    try {
+      final raw = await _channel.invokeMapMethod<String, dynamic>(
+        'reactToMessage',
+        {'conversationId': conversationId, 'messageId': messageId, 'key': key},
+      );
+      if (raw == null) throw PlatformException(code: _unknown);
+      return UnifiedMessageDto.fromMap(raw);
+    } on PlatformException catch (e) {
+      if (e.code != _unknown) rethrow;
+      return super.reactToMessage(
+        conversationId: conversationId,
+        messageId: messageId,
+        key: key,
+      );
+    }
+  }
   @override
   Future<void> deleteMessage({
     required int conversationId,
