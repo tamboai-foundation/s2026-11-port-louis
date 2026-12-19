@@ -9,6 +9,7 @@ Owner: Jude Ojobor, Team Lead. Date: 19/12/2026.
 - Direct chat: text messages between two accounts. PRs #15, #16.
 - Message delete for me, delete for everyone (author only, within 24 hours), and edit (author only, within 15 minutes). PR #17.
 - Posts: publish, comment, reply, like, and soft-delete, with author-only edit and delete. PR #19.
+- Account deletion (deactivation): the account can no longer sign in, the email cannot be reused, and messages stay visible to the other person. PR #21.
 - Camera photos, gallery images and voice messages can be sent and played.
 
 ## Not verified across devices
