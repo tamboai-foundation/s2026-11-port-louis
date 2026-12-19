@@ -2,26 +2,30 @@ package ai.tambo.foundation.ngoma
 
 import ai.tambo.foundation.ngoma.models.Conversation
 import ai.tambo.foundation.ngoma.models.ConversationParticipant
+import ai.tambo.foundation.ngoma.models.Message
 import ai.tambo.foundation.ngoma.models.User
 import ai.tambo.foundation.ngoma.models.UserDirectory
+import ai.tambo.tmodeler.field.operation.eq
+import ai.tambo.tmodeler.field.operation.unaryPlus
+import ai.tambo.tmodeler.ms.ext.filter
+import ai.tambo.tmodeler.ms.ext.lazy
 import ai.tambo.tmodeler.scheduler.TGate
 import ai.tambo.tmodeler.scheduler.TmsScope
-import ai.tambo.tmodeler.field.operation.eq 
-import ai.tambo.tmodeler.ms.ext.filter 
-import ai.tambo.tmodeler.ms.ext.lazy
 import android.app.Activity
 import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import kotlinx.datetime.Clock
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
 /**
  * Native side of com.ngoma/messaging (direct conversations between directory users).
- * A direct conversation is a Conversation with kind DIRECT and one
- * ConversationParticipant row for each of the two users.
+ * A direct conversation is a Conversation with kind DIRECT and one ConversationParticipant
+ * row per member. Conversation and message ids are their creation time in milliseconds.
  */
 class MessagingChannel(private val activity: Activity) {
 
@@ -44,8 +48,32 @@ class MessagingChannel(private val activity: Activity) {
                     if (peer.accountId_ == me.accountId_) {
                         throw MessagingError(CODE_BAD_INPUT, "Impossible d'écrire à votre propre compte.")
                     }
-                    val conversation = findOrCreateDirect(me, peer)
-                    directMap(conversation, peer)
+                    directMap(findOrCreateDirect(me, peer), peer)
+                }
+            }
+
+            "loadMessages" -> TGate.data {
+                respond(result, call.method) {
+                    val me = signedInUser()
+                    val conversation = findDirectById(call.argument<Number>("conversationId")?.toLong(), me)
+                    loadMessagesMap(conversation, me)
+                }
+            }
+
+            "sendMessage" -> TGate.data {
+                respond(result, call.method) {
+                    val me = signedInUser()
+                    val conversation = findDirectById(call.argument<Number>("conversationId")?.toLong(), me)
+                    val body = (call.argument<String>("text") ?: "").trim()
+                    if (body.isEmpty()) throw MessagingError(CODE_BAD_INPUT, "Message vide.")
+                    val message = Message().apply {
+                        conversation_ = conversation
+                        author_ = me
+                        content_ = body
+                        createdAt_ = nowLocal()
+                    }
+                    message.save()
+                    messageMap(message, conversation, me)
                 }
             }
 
@@ -77,7 +105,7 @@ class MessagingChannel(private val activity: Activity) {
             if (theirs.any { it.user_?.directoryId_ == b.directoryId_ }) return conv
         }
 
-        val now = Clock.System.now().toLocalDateTime(TimeZone.UTC)
+        val now = nowLocal()
         val conversation = Conversation().apply {
             title_ = b.name_
             kind_ = "DIRECT"
@@ -97,8 +125,64 @@ class MessagingChannel(private val activity: Activity) {
         }
         return conversation
     }
+
+    /** The direct conversation whose id matches, if the signed-in user is one of its members. */
+    context(scope: TmsScope)
+    private fun findDirectById(conversationId: Long?, me: User): Conversation {
+        val id = conversationId ?: throw MessagingError(CODE_BAD_INPUT, "Conversation invalide.")
+        val ct = Conversation.tms.lambda
+        val conv = Conversation.tms.with(ct).lazy()
+            .filter(ct.kind eq "DIRECT")
+            .build()
+            .firstOrNull { it.createdAt_.toEpochMillis() == id }
+            ?: throw MessagingError(CODE_UNREACHABLE, "Conversation introuvable.")
+        if (!isMember(conv, me)) throw MessagingError(CODE_AUTH_REQUIRED, "Accès refusé.")
+        return conv
+    }
+
+    context(scope: TmsScope)
+    private fun isMember(conv: Conversation, me: User): Boolean {
+        val pt = ConversationParticipant.tms.lambda
+        return ConversationParticipant.tms.with(pt).lazy()
+            .filter(pt.conversation eq conv)
+            .build()
+            .any { it.user_?.directoryId_ == me.directoryId_ }
+    }
+
+    context(scope: TmsScope)
+    private fun loadMessagesMap(conversation: Conversation, me: User): List<Map<String, Any?>> {
+        val mt = Message.tms.lambda
+        return Message.tms.with(mt).lazy()
+            .filter(mt.conversation eq conversation)
+            .order(+mt.createdAt)
+            .build()
+            .map { messageMap(it, conversation, me) }
+    }
+
+    private fun messageMap(message: Message, conversation: Conversation, me: User): Map<String, Any?> {
+        val author = message.author_
+        return mapOf(
+            "id" to message.createdAt_.toEpochMillis(),
+            "clientMessageId" to null,
+            "conversationId" to conversation.createdAt_.toEpochMillis(),
+            "content" to message.content_,
+            "type" to "text",
+            "senderLabel" to (author?.name_ ?: ""),
+            "isMine" to (author?.directoryId_ == me.directoryId_),
+            "createdAt" to message.createdAt_.toInstant(TimeZone.UTC).toString(),
+            "editedAt" to null,
+            "isDeleted" to message.isDeleted_,
+            "isForwarded" to false,
+            "delivery" to "sent",
+            "media" to null,
+            "replyToId" to null,
+            "replyTo" to null,
+            "reactions" to emptyList<Map<String, Any?>>(),
+        )
+    }
+
     private fun directMap(conversation: Conversation, peer: User): Map<String, Any?> = mapOf(
-        "id" to conversation.id,
+        "id" to conversation.createdAt_.toEpochMillis(),
         "service" to "other",
         "serviceKey" to "message",
         "subject" to null,
@@ -130,7 +214,11 @@ class MessagingChannel(private val activity: Activity) {
         "callMethods" to emptyList<String>(),
     )
 
-    private fun respond(result: MethodChannel.Result, tag: String, block: () -> Map<String, Any?>) {
+    private fun nowLocal(): LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.UTC)
+
+    private fun LocalDateTime.toEpochMillis(): Long = this.toInstant(TimeZone.UTC).toEpochMilliseconds()
+
+    private fun respond(result: MethodChannel.Result, tag: String, block: () -> Any?) {
         try {
             val value = block()
             activity.runOnUiThread { result.success(value) }
