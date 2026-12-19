@@ -24,8 +24,12 @@ import kotlinx.datetime.toLocalDateTime
 
 /**
  * Native side of com.ngoma/messaging (direct conversations between directory users).
- * A direct conversation is a Conversation with kind DIRECT and one ConversationParticipant
- * row per member. Conversation and message ids are their creation time in milliseconds.
+ * Conversation and message ids are their creation time in milliseconds.
+ *
+ * Delete has two modes, as in WhatsApp:
+ *  - for me: the message is hidden for the signed-in user only (hiddenFor);
+ *  - for everyone: the author replaces it with a tombstone, within DELETE_EVERYONE_WINDOW_MS.
+ * Edit is allowed to the author only, within EDIT_WINDOW_MS.
  */
 class MessagingChannel(private val activity: Activity) {
 
@@ -74,6 +78,49 @@ class MessagingChannel(private val activity: Activity) {
                     }
                     message.save()
                     messageMap(message, conversation, me)
+                }
+            }
+
+            "editMessage" -> TGate.data {
+                respond(result, call.method) {
+                    val me = signedInUser()
+                    val conversation = findDirectById(call.argument<Number>("conversationId")?.toLong(), me)
+                    val message = findMessage(conversation, call.argument<Number>("messageId")?.toLong())
+                    requireAuthor(message, me)
+                    if (message.isDeleted_) throw MessagingError(CODE_BAD_INPUT, "Message supprimé, modification impossible.")
+                    if (nowLocal().toEpochMillis() - message.createdAt_.toEpochMillis() > EDIT_WINDOW_MS) {
+                        throw MessagingError(CODE_WINDOW_CLOSED, "Délai de modification dépassé (15 minutes).")
+                    }
+                    val body = (call.argument<String>("text") ?: "").trim()
+                    if (body.isEmpty()) throw MessagingError(CODE_BAD_INPUT, "Message vide.")
+                    message.content_ = body
+                    message.editedAt_ = nowLocal()
+                    message.save()
+                    messageMap(message, conversation, me)
+                }
+            }
+
+            "deleteMessage" -> TGate.data {
+                respond(result, call.method) {
+                    val me = signedInUser()
+                    val conversation = findDirectById(call.argument<Number>("conversationId")?.toLong(), me)
+                    val message = findMessage(conversation, call.argument<Number>("messageId")?.toLong())
+                    val forEveryone = call.argument<Boolean>("forEveryone") ?: false
+                    if (forEveryone) {
+                        requireAuthor(message, me)
+                        if (nowLocal().toEpochMillis() - message.createdAt_.toEpochMillis() > DELETE_EVERYONE_WINDOW_MS) {
+                            throw MessagingError(CODE_WINDOW_CLOSED, "Suppression pour tous impossible après 24 heures.")
+                        }
+                        message.isDeleted_ = true
+                        message.content_ = ""
+                        message.save()
+                    } else {
+                        val hidden = hiddenIds(message).toMutableSet()
+                        hidden.add(me.directoryId_.toString())
+                        message.hiddenFor_ = hidden.joinToString(",")
+                        message.save()
+                    }
+                    null
                 }
             }
 
@@ -149,13 +196,36 @@ class MessagingChannel(private val activity: Activity) {
             .any { it.user_?.directoryId_ == me.directoryId_ }
     }
 
+    /** The message with this id, from any conversation the caller has already been checked against. */
+    context(scope: TmsScope)
+    private fun findMessage(conversation: Conversation, messageId: Long?): Message {
+        val id = messageId ?: throw MessagingError(CODE_BAD_INPUT, "Message invalide.")
+        val mt = Message.tms.lambda
+        return Message.tms.with(mt).lazy()
+            .filter(mt.conversation eq conversation)
+            .build()
+            .firstOrNull { it.createdAt_.toEpochMillis() == id }
+            ?: throw MessagingError(CODE_UNREACHABLE, "Message introuvable.")
+    }
+
+    private fun requireAuthor(message: Message, me: User) {
+        if (message.author_?.directoryId_ != me.directoryId_) {
+            throw MessagingError(CODE_NOT_AUTHOR, "Action réservée à l'auteur du message.")
+        }
+    }
+
+    private fun hiddenIds(message: Message): Set<String> =
+        message.hiddenFor_.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
     context(scope: TmsScope)
     private fun loadMessagesMap(conversation: Conversation, me: User): List<Map<String, Any?>> {
         val mt = Message.tms.lambda
+        val myId = me.directoryId_.toString()
         return Message.tms.with(mt).lazy()
             .filter(mt.conversation eq conversation)
             .order(+mt.createdAt)
             .build()
+            .filter { myId !in hiddenIds(it) }
             .map { messageMap(it, conversation, me) }
     }
 
@@ -165,12 +235,12 @@ class MessagingChannel(private val activity: Activity) {
             "id" to message.createdAt_.toEpochMillis(),
             "clientMessageId" to null,
             "conversationId" to conversation.createdAt_.toEpochMillis(),
-            "content" to message.content_,
+            "content" to if (message.isDeleted_) "" else message.content_,
             "type" to "text",
             "senderLabel" to (author?.name_ ?: ""),
             "isMine" to (author?.directoryId_ == me.directoryId_),
             "createdAt" to message.createdAt_.toInstant(TimeZone.UTC).toString(),
-            "editedAt" to null,
+            "editedAt" to message.editedAt_?.toInstant(TimeZone.UTC)?.toString(),
             "isDeleted" to message.isDeleted_,
             "isForwarded" to false,
             "delivery" to "sent",
@@ -233,9 +303,13 @@ class MessagingChannel(private val activity: Activity) {
     companion object {
         const val CHANNEL = "com.ngoma/messaging"
         private const val TAG = "NGomaMessaging"
+        private const val EDIT_WINDOW_MS = 15L * 60L * 1000L
+        private const val DELETE_EVERYONE_WINDOW_MS = 24L * 60L * 60L * 1000L
         private const val CODE_BAD_INPUT = "MESSAGING_BAD_INPUT"
         private const val CODE_UNREACHABLE = "MESSAGING_UNREACHABLE"
         private const val CODE_AUTH_REQUIRED = "MESSAGING_AUTH_REQUIRED"
+        private const val CODE_NOT_AUTHOR = "MESSAGING_NOT_AUTHOR"
+        private const val CODE_WINDOW_CLOSED = "MESSAGING_WINDOW_CLOSED"
     }
 }
 
