@@ -97,6 +97,15 @@ class AccountChannel(private val activity: Activity) {
 
             "requestOtp" -> result.success(null)
 
+            "deleteAccount" -> TGate.data {
+                respond(result, call.method) {
+                    val accountId = currentAccountId ?: throw AccountError(CODE_AUTH_REQUIRED, "Connexion requise.")
+                    UserDirectory.deactivateAccount(accountId)
+                    setSession(null, remember = false)
+                    sessionFor(null)
+                }
+            }
+
             "socialLogin", "getProfessionalSpaces", "activateService",
             "setServiceRole", "deactivateService", "updateServiceData", "submitKyc" ->
                 result.error(CODE_NOT_IMPLEMENTED, "Fonctionnalité non disponible dans cette version.", null)
