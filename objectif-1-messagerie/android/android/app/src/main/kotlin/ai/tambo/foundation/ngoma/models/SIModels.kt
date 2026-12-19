@@ -90,6 +90,7 @@ class Message : TModel<Message>() {
     var conversation = ModelField(Conversation::class)
     var author = ModelField(User::class)
     var replyTo = ModelField(Message::class).nullable()
+    var hiddenFor = TextField().default("")
     var content = TextField().default("")
     var media = ListField(Media::class)
     var createdAt = TimeField()
@@ -99,6 +100,7 @@ class Message : TModel<Message>() {
     @TMignore var conversation_ by conversation
     @TMignore var author_ by author
     @TMignore var replyTo_ by replyTo
+    @TMignore var hiddenFor_ by hiddenFor
     @TMignore var content_ by content
     @TMignore var media_ by media
     @TMignore var createdAt_ by createdAt
