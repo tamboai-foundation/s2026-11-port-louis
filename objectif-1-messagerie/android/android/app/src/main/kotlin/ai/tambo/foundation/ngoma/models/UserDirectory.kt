@@ -25,6 +25,15 @@ object UserDirectory {
 
     private fun now() = Clock.System.now().toLocalDateTime(TimeZone.UTC)
 
+    /** Soft-deletes the account: inactive, so it leaves the directory, but its messages stay for the other person. */
+    context(scope: TmsScope)
+    fun deactivateAccount(accountId: String) {
+        val user = findByAccountId(accountId) ?: return
+        user.isActive_ = false
+        user.updatedAt_ = now()
+        user.save()
+    }
+
     /** Fixed salt used when no account matches, so a failed login costs the same time. */
     private val DUMMY_SALT = PasswordHasher.newSalt()
 

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ngoma/core/providers/user_provider.dart';
+import 'package:ngoma/core/platform/account/account_session.dart' show AccountSessionChannel;
 
 import 'social_bridge_mock.dart';
 import 'social_models.dart';
@@ -120,7 +121,7 @@ class UsersBridgeAccount extends ChangeNotifier implements UsersBridge {
 
   @override
   Future<void> deleteAccount() async {
-    // Not implemented yet: account deactivation is a separate change.
+    await AccountSessionChannel().deleteAccount();
   }
 
   Future<void> _reload() async {

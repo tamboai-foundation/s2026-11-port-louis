@@ -110,6 +110,8 @@ class AccountSessionChannel {
 
   Future<AccountSessionDto> logout() => _session('logout', const {});
 
+  Future<AccountSessionDto> deleteAccount() => _session('deleteAccount', const {});
+
   /// Sends the verification code to [email]. Kotlin owns the OTP rules.
   Future<void> requestOtp(String email) async {
     await _channel.invokeMethod<Object?>('requestOtp', {'email': email});
