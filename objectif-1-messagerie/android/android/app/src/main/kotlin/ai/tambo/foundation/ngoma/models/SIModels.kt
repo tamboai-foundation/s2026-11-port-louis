@@ -162,6 +162,8 @@ class Comment : TModel<Comment>() {
 
 // 7. Post likes.
 class PostLike : TModel<PostLike>() {
+    var active = BoolField().default(true)
+    @TMignore var active_ by active
     var post = ModelField(Post::class)
     var user = ModelField(User::class)
     var createdAt = TimeField()
@@ -177,6 +179,8 @@ class PostLike : TModel<PostLike>() {
 
 // 8. Comment likes.
 class CommentLike : TModel<CommentLike>() {
+    var active = BoolField().default(true)
+    @TMignore var active_ by active
     var comment = ModelField(Comment::class)
     var user = ModelField(User::class)
     var createdAt = TimeField()

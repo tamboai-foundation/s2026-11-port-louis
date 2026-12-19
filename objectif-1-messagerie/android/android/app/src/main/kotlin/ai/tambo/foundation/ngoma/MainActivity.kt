@@ -15,6 +15,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         val accounts = AccountChannel(this)
         accounts.attach(flutterEngine.dartExecutor.binaryMessenger)
+        PostsChannel(this).also { it.currentAccountId = { accounts.currentAccountId } }.attach(flutterEngine.dartExecutor.binaryMessenger)
         MessagingChannel(this).also { it.currentAccountId = { accounts.currentAccountId } }
             .attach(flutterEngine.dartExecutor.binaryMessenger)
 

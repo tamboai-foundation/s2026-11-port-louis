@@ -46,7 +46,7 @@ final usersBridgeProvider = Provider<UsersBridge>(
 );
 
 final videoBridgeProvider = Provider<VideoBridge>(
-  (ref) => VideoBridgeMock(),
+  (ref) => VideoBridgeAccount(ref),
 );
 
 /// Users bridge backed by the signed-in account and the directory (TModeler).
@@ -158,6 +158,201 @@ class UsersBridgeAccount extends ChangeNotifier implements UsersBridge {
   @override
   void dispose() {
     _disposed = true;
+    super.dispose();
+  }
+}
+
+/// Posts bridge backed by TModeler (com.ngoma/posts): posts, comments and likes of
+/// signed-in accounts. The demo feed stays alongside. TModeler ids are epoch
+/// milliseconds (at least [_realFrom]); demo ids are small, so each call is routed by id.
+/// Media on posts is not yet delivered by the native side: a post with media stays on the mock.
+class VideoBridgeAccount extends ChangeNotifier implements VideoBridge {
+  VideoBridgeAccount(this._ref) {
+    _demo.addListener(notifyListeners);
+    _reload();
+  }
+
+  static const _channel = MethodChannel('com.ngoma/posts');
+  static const _realFrom = 1000000000000;
+
+  final Ref _ref;
+  final VideoBridgeMock _demo = VideoBridgeMock();
+  List<VideoPost> _posts = const [];
+  List<PostComment> _comments = const [];
+
+  int get _meId => int.tryParse(_ref.read(userProvider).id) ?? 0;
+
+  bool _isReal(int id) => id >= _realFrom;
+
+  @override
+  List<VideoPost> feed() {
+    final all = [..._posts, ..._demo.feed()];
+    all.sort((a, b) => b.time.compareTo(a.time));
+    return all;
+  }
+
+  @override
+  List<VideoPost> userPosts(int userId) =>
+      feed().where((p) => p.authorId == userId).toList();
+
+  @override
+  VideoPost publish({required String caption, String? mediaPath}) {
+    if (mediaPath != null && mediaPath.isNotEmpty) {
+      return _demo.publish(caption: caption, mediaPath: mediaPath);
+    }
+    final text = caption.trim();
+    final now = DateTime.now();
+    final post = VideoPost(
+      id: now.millisecondsSinceEpoch,
+      authorId: _meId,
+      caption: text,
+      time: now,
+    );
+    _posts = [post, ..._posts];
+    notifyListeners();
+    _send('publish', {'caption': text});
+    return post;
+  }
+
+  @override
+  void editPost(int postId, String caption) {
+    if (!_isReal(postId)) return _demo.editPost(postId, caption);
+    _send('editPost', {'postId': postId, 'caption': caption.trim()});
+  }
+
+  @override
+  void removePost(int postId) {
+    if (!_isReal(postId)) return _demo.removePost(postId);
+    _posts = _posts.where((p) => p.id != postId).toList();
+    notifyListeners();
+    _send('removePost', {'postId': postId});
+  }
+
+  @override
+  void toggleLike(int postId) {
+    if (!_isReal(postId)) return _demo.toggleLike(postId);
+    _posts = [
+      for (final p in _posts)
+        if (p.id == postId) p.copyWith(likes: _flip(p.likes, _meId)) else p,
+    ];
+    notifyListeners();
+    _send('toggleLike', {'postId': postId});
+  }
+
+  @override
+  List<PostComment> comments(int postId) {
+    if (!_isReal(postId)) return _demo.comments(postId);
+    return _comments.where((c) => c.postId == postId).toList()
+      ..sort((a, b) => a.time.compareTo(b.time));
+  }
+
+  @override
+  void addComment(int postId, String text, {int? parentId}) {
+    if (!_isReal(postId)) {
+      return _demo.addComment(postId, text, parentId: parentId);
+    }
+    _send('addComment', {
+      'postId': postId,
+      'text': text.trim(),
+      'parentId': parentId,
+    });
+  }
+
+  @override
+  void editComment(int commentId, String text) {
+    if (!_isReal(commentId)) return _demo.editComment(commentId, text);
+    _send('editComment', {'commentId': commentId, 'text': text.trim()});
+  }
+
+  @override
+  void removeComment(int commentId) {
+    if (!_isReal(commentId)) return _demo.removeComment(commentId);
+    _send('removeComment', {'commentId': commentId});
+  }
+
+  @override
+  void toggleCommentLike(int commentId) {
+    if (!_isReal(commentId)) return _demo.toggleCommentLike(commentId);
+    _send('toggleCommentLike', {'commentId': commentId});
+  }
+
+  static Set<int> _flip(Set<int> s, int id) {
+    final next = {...s};
+    if (!next.add(id)) next.remove(id);
+    return next;
+  }
+
+  Future<void> _send(String method, Map<String, Object?> args) async {
+    try {
+      await _channel.invokeMethod<void>(method, args);
+    } on PlatformException {
+      // The reload below shows what the server actually holds.
+    }
+    await _reload();
+  }
+
+  Future<void> _reload() async {
+    try {
+      final rows = await _channel.invokeListMethod<Map<Object?, Object?>>('feed');
+      final posts = <VideoPost>[];
+      final comments = <PostComment>[];
+      for (final row in rows ?? const <Map<Object?, Object?>>[]) {
+        final post = _postFromMap(row);
+        if (post == null) continue;
+        posts.add(post);
+        for (final item in (row['comments'] as List?) ?? const []) {
+          final c = _commentFromMap(Map<Object?, Object?>.from(item as Map));
+          if (c != null) comments.add(c);
+        }
+      }
+      _posts = posts;
+      _comments = comments;
+    } on PlatformException {
+      _posts = const [];
+      _comments = const [];
+    }
+    notifyListeners();
+  }
+
+  VideoPost? _postFromMap(Map<Object?, Object?> m) {
+    final id = m['id'];
+    final authorId = m['authorId'];
+    if (id is! int || authorId is! int) return null;
+    return VideoPost(
+      id: id,
+      authorId: authorId,
+      caption: m['caption'] as String? ?? '',
+      time: DateTime.tryParse(m['time'] as String? ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+      likes: <int>{for (final v in (m['likes'] as List?) ?? const []) if (v is int) v},
+      edited: m['edited'] as bool? ?? false,
+    );
+  }
+
+  PostComment? _commentFromMap(Map<Object?, Object?> m) {
+    final id = m['id'];
+    final postId = m['postId'];
+    final authorId = m['authorId'];
+    if (id is! int || postId is! int || authorId is! int) return null;
+    final parent = m['parentId'];
+    return PostComment(
+      id: id,
+      postId: postId,
+      authorId: authorId,
+      text: m['text'] as String? ?? '',
+      time: DateTime.tryParse(m['time'] as String? ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+      parentId: parent is int ? parent : null,
+      edited: m['edited'] as bool? ?? false,
+      deleted: m['deleted'] as bool? ?? false,
+      likes: <int>{for (final v in (m['likes'] as List?) ?? const []) if (v is int) v},
+    );
+  }
+
+  @override
+  void dispose() {
+    _demo.removeListener(notifyListeners);
+    _demo.dispose();
     super.dispose();
   }
 }
