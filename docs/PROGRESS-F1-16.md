@@ -1,6 +1,6 @@
 # F1-16 progress record: Team Port-Louis
 
-Owner: Jude Ojobor, Team Lead. Date: [replace with the submission date].
+Owner: Jude Ojobor, Team Lead. Date: 19/12/2026.
 
 ## Verified on a single device, two accounts (logout and login between them)
 
@@ -42,7 +42,7 @@ The Messages tab demonstration threads and the public feed's demonstration posts
 
 # Point d'avancement F1-16 : équipe Port-Louis
 
-Responsable : Jude Ojobor, Team Lead. Date : [à compléter avec la date de soumission].
+Responsable : Jude Ojobor, Team Lead. Date : 19/12/2026.
 
 ## Vérifié sur un seul appareil, deux comptes (déconnexion et reconnexion)
 
